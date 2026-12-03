@@ -261,7 +261,7 @@ function setLineIndex(list){
 function osmLineList(){
   try{var c=JSON.parse(localStorage.getItem('tm_lineas_v1')||'null');if(c&&c.t&&Date.now()-c.t<7*864e5&&c.l&&c.l.length)return Promise.resolve(c.l)}catch(e){}
   return opQuery('[out:json][timeout:90][bbox:'+SPAIN_BBOX+'];rel["route"="tracks"]["name"~"Tren Maya tramo",i];out tags;').then(function(j){
-    var l=[];(j.elements||[]).forEach(function(e){var t=e.tags||{},m=String(t.name||'').match(/tramo\s*(\d+)/i);l.push({id:e.id,ref:m?'T'+m[1]:(t.ref||''),name:(t.name||('Tramo '+e.id))+(t.from&&t.to?': '+t.from+' – '+t.to:''),from:t.from||'',to:t.to||''})});
+    var l=[];(j.elements||[]).forEach(function(e){var t=e.tags||{},m=String(t.name||'').match(/tramo\s*(\d+)/i);l.push({id:e.id,ref:m?m[1]:(t.ref||''),name:(t.name||('Tramo '+e.id))+(t.from&&t.to?': '+t.from+' – '+t.to:''),from:t.from||'',to:t.to||''})});
     try{localStorage.setItem('tm_lineas_v1',JSON.stringify({t:Date.now(),l:l}))}catch(e){}
     return l;
   });
@@ -324,7 +324,7 @@ function resolveLine(text){
   for(var i=0;i<LINE_INDEX.length;i++){var r=LINE_INDEX[i].ref;if(r&&(r===num||r==='T'+num||r.replace(/^0+/,'')===num.replace(/^0+/,'')))return LINE_INDEX[i]}
   for(var k=0;k<LINE_INDEX.length;k++){if(LINE_INDEX[k].name.toLowerCase().indexOf(low)>=0)return LINE_INDEX[k]}
   /* número que no está en la lista: se busca por las vías etiquetadas con ese número */
-  if(/^\d{1,4}$/.test(num))return {id:null,ref:num,name:'Línea '+num};
+  if(/^\d{1,4}$/.test(num))return {id:null,ref:num,name:'Tramo '+num};
   return null;
 }
 
@@ -690,7 +690,7 @@ function computeLineProfile(line,opts){
         p:rowsOf(main.samples),st:sts[0]
       },line);
       prof.ramales=brs.map(function(b,ix){return {km:+(b.samples[b.samples.length-1].d/1000).toFixed(3),p:rowsOf(b.samples),st:sts[ix+1]}});
-      var ov2=LINE_OSM[refKey(prof.ref)];if(ov2){prof.name='Línea '+prof.ref+': '+ov2.nombre+(ov2.estado?' ('+ov2.estado+')':'');prof.estadoVia=ov2.estado}
+      var ov2=LINE_OSM[refKey(prof.ref)];if(ov2){prof.name='Tramo '+prof.ref+': '+ov2.nombre+(ov2.estado?' ('+ov2.estado+')':'');prof.estadoVia=ov2.estado}
       if(!prof.name)prof.name=autoLineName(prof);
       return checkProfile(prof);
     });
@@ -735,7 +735,7 @@ function enrichLineProfile(prof,line,opts){
   });
 }
 /* Nombre para líneas sin relación en OSM: «Línea 300: primera estación – última estación» */
-function autoLineName(prof){var st=prof.st||[];return 'Línea '+prof.ref+(st.length>1?': '+st[0][0]+' – '+st[st.length-1][0]:'')}
+function autoLineName(prof){var st=prof.st||[];return 'Tramo '+prof.ref+(st.length>1?': '+st[0][0]+' – '+st[st.length-1][0]:'')}
 
 /* ---------- Sentido: km 0 en el origen que indica la línea (etiquetas from/to o su nombre) ---------- */
 function normTxt(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
@@ -806,7 +806,7 @@ function chkText(prof){
 function showLineProfile(prof){
   repairProfile(prof);
   clearAll();lineMode=true;
-  curTitle=prof.ruta?'Ruta · '+prof.name:(prof.ref?'Línea '+prof.ref+' · ':'')+prof.name;
+  curTitle=prof.ruta?'Ruta · '+prof.name:(prof.ref?'Tramo '+prof.ref+' · ':'')+prof.name;
   pData=prof.p.map(function(r){return {distKm:r[0],alt:r[1],lat:r[2],lon:r[3],s:r[4]||'',v:r[5]||0,a:r[6]||''}});
   stations=prof.st.map(function(r){return {idx:null,name:r[0],distKm:r[1],alt:r[2],lat:r[3],lon:r[4]}});
   drawLineOnMap();renderProfile();
@@ -1122,7 +1122,7 @@ function setRouteLegs(prof){
       var P=o.prof,refs=P.legs.map(function(l){return l.ref||'s/n'}).filter(function(r,k,a){return k===0||a[k-1]!==r}),g=gaugeSummary(P.p.map(function(r){return {distKm:r[0],a:r[6]}}));
       return '<button type="button" class="ropt'+(P===prof?' on':'')+'" onclick="pickRouteOpt('+i+')"><span class="ropt-h">'+(i===0?'Más corto':'Opción '+(i+1))+'<b>'+P.km.toFixed(1).replace('.',',')+' km</b></span><span class="ropt-l">Línea '+escH(refs.join(' → '))+'</span>'+(g?'<span class="ropt-g">'+escH(g)+'</span>':'')+'</button>'}).join('')+'</div>';
   }
-  html+='<div class="legs"><span class="legs-t">Recorrido</span>'+prof.legs.map(function(g){return '<span class="leg" title="'+escAttr(g.name)+'"><b>'+escH(g.ref?'Línea '+g.ref:'Línea s/n')+'</b> km '+g.km0.toFixed(1).replace('.',',')+' – '+g.km1.toFixed(1).replace('.',',')+(g.ancho?' · '+escH(g.ancho):'')+'</span>'}).join('<span class="leg-arrow">→</span>')+'</div>';
+  html+='<div class="legs"><span class="legs-t">Recorrido</span>'+prof.legs.map(function(g){return '<span class="leg" title="'+escAttr(g.name)+'"><b>'+escH(g.ref?'Tramo '+g.ref:'Línea s/n')+'</b> km '+g.km0.toFixed(1).replace('.',',')+' – '+g.km1.toFixed(1).replace('.',',')+(g.ancho?' · '+escH(g.ancho):'')+'</span>'}).join('<span class="leg-arrow">→</span>')+'</div>';
   box.innerHTML=html;ra.insertBefore(box,ra.firstChild);
 }
 /* ---- Lista de sugerencias propia (la del navegador exige el nombre exacto, con tildes) ---- */
